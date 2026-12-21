@@ -180,7 +180,7 @@ ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:9px;
 .ob .prog i{flex:1;height:5px;border-radius:5px;background:var(--line)}
 .ob .prog i.on{background:var(--acc)}
 .ob .foot{margin-top:auto;padding-top:16px;display:flex;gap:10px}
-.dbig{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.wdp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}.wdp button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:inherit;font-family:inherit;font-size:13px;font-weight:600;padding:0}.wdp button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.wdpc{margin:0 0 12px}.avb{cursor:pointer;font-family:inherit;font-size:16px;font-weight:700;padding:0}.dbig{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
 .dbig button{min-height:72px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);font:700 34px 'Barlow Condensed'}
 .dbig button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .spin{width:64px;height:64px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;margin:40px auto 20px}
@@ -499,7 +499,7 @@ function buildPlan(pr){
    notes.push(B.note)});
   if(f2&&gs.includes('legs')&&!items.some(x=>EX[x.ex].prim.includes('abs'))){const it=mkItem(occ.legs>1?'crunch':'legraise','abs.I',pr,[]);it.sets=2;it.blk='legs';it.note='Core finisher';items.push(it)}
   if(lv==='advanced'){const last=[...items].reverse().find(i=>i.kind==='I');if(last)last.note='Last set: drop set (cut the weight 25% and go to failure)';if(pr.goal==='strength'&&items[0])items[0].note='Work up to one top set at RPE 8, then back-off sets at 90%'}
-  return{id:uid(),type:'bb',groups:gs,title:blkTitle(gs),wd:WDMAP[n][di],items,coach:notes.join(' ')}});
+  return{id:uid(),type:'bb',groups:gs,title:blkTitle(gs),wd:wdsFor(n,pr)[di],items,coach:notes.join(' ')}});
  return{v:3,style:f2?'freq2':'bro',split:f2?n+'-day science-based 2× split':SPLN[n],why:f2?WHY2:splitFor(n,lv).why,created:Date.now(),days};
 }
 
@@ -937,11 +937,11 @@ const PROGRAMS=[
 ];
 const restFor=r=>{const n=parseInt(r)||10;return /5\/3\/1/.test(r)?180:n<=5?180:n<=8?120:n<=12?90:60};
 const progItems=d=>d.ex.map(([ex,s,r])=>({id:uid(),ex,sets:s,reps:r,rest:restFor(r),kind:EX[ex].kind==='C'?'C':'I',note:''}));
-const WDMAP={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};
+const WDMAP={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};const wdsFor=(n,pr)=>{const w=pr&&pr.wds;return w&&w.length===n?[...w].sort((a,b)=>a-b):WDMAP[n]};
 function adoptProgram(pg){
  let days=pg.days.map(d=>({t:d.t,ex:d.ex}));
  if(pg.id==='ppl'&&ST.profile.days>=6)days=[...days.map(d=>({...d,t:d.t+' A'})),...days.map(d=>({...d,t:d.t+' B'}))];
- const wd=WDMAP[days.length]||days.map((_,i)=>i);
+ const wd=wdsFor(days.length,ST.profile)||days.map((_,i)=>i);
  ST.plan={split:pg.name,why:pg.desc,created:Date.now(),prog:pg.id,days:days.map((d,i)=>({id:uid(),type:'prog',title:d.t,wd:wd[i],items:progItems(d)}))};
  savePlan();ST.upNext=null;LS.del('upnext');ST.exp.prog=null;ST.tab='today';render();scrollTo(0,0);toast(pg.name+' is now your program');
 }
@@ -1006,6 +1006,7 @@ function render(){
 }
 const pageTop=(t,back)=>`<div class="ptop">${back?`<button class="iconb" data-a="${back}" aria-label="Back">${IC.back}</button>`:''}<h1>${t}</h1></div>`;
 
+function wdPicker(){const cur=ST.plan.days.map(d=>d.wd).sort((a,b)=>a-b),sel=S.wdPick||cur,ch=sel.join()!==cur.join();return`<div class="card wdpc"><div class="row"><b class="grow">Training days</b><span class="mut sm">${sel.length} days · tap to change</span></div><div class="wdp">${WD.map((n,i)=>`<button class="${sel.includes(i)?'on':''}" data-a="togwd" data-v="${i}">${n}</button>`).join('')}</div>${ch?`<div class="row" style="margin-top:10px"><button class="btn line grow" data-a="wdcancel">Cancel</button><button class="btn grow" data-a="wdsave">Save days</button></div>`:''}</div>`}
 function splitChooser(cur,days,act){cur=cur||'bro';return`<div class="g2" style="margin:4px 0 12px">${[['bro','Bodybuilding split','Each muscle once a week, high volume per session'],['freq2','Science-based 2×','Each muscle twice a week, 1–2 muscles per day']].map(([k,n,t])=>`<button class="opt ${cur===k?'on':''}" style="margin:0" data-a="${act}" data-k="split" data-v="${k}"><b style="font-size:15px">${n}${k==='freq2'?' <span class="ttag" style="--c:#3fcf6e">Research</span>':''}</b><span class="mut sm">${t}</span></button>`).join('')}</div>`}
 /* ---------- Today ---------- */
 function exRow(d,it){const e=EX[it.ex],n=it.sets,show=Math.min(3,n),dn=d&&sessDoneAt(d.id,d.items.indexOf(it));
@@ -1016,7 +1017,7 @@ function exRow(d,it){const e=EX[it.ex],n=it.sets,show=Math.min(3,n),dn=d&&sessDo
 function vToday(){
  const p=ST.plan,nd=nextDay(),pr=ST.profile,st=streak(),tg=dayTargets(nd),rest=nd.items[0]?.rest||90;
  const sorted=[...p.days].sort((a,b)=>a.wd-b.wd),i0=sorted.indexOf(nd),up=[...sorted.slice(i0+1),...sorted.slice(0,i0)];
- return`<div class="hi"><span class="av">${esc((pr.name[0]||'?').toUpperCase())}</span><b>Hi, ${esc(pr.name)}</b><span class="grow"></span><span class="fl" title="Workout streak">${IC.flame}${st}</span></div>
+ return`<div class="hi"><button class="av avb" data-a="tab" data-v="me" aria-label="Open my profile">${esc((pr.name[0]||'?').toUpperCase())}</button><b>Hi, ${esc(pr.name)}</b><span class="grow"></span><span class="fl" title="Workout streak">${IC.flame}${st}</span></div>
  <p class="eyebrow">Up next · ${nd.wd===todayWd()?'Today':WD[nd.wd]}</p><h1 class="dt">${esc(dayTitle(nd))}</h1><p class="mut" style="margin:4px 0 0">${nd.items.length} Exercises · ${esc(nd.title)}</p>
  <div class="acts"><button class="pill" data-a="shuffle" data-v="${nd.id}">${IC.shuffle}Shuffle</button><button class="pill" data-a="swapday">${IC.swap}Swap</button><button class="dots2" data-a="daymenu" data-v="${nd.id}" aria-label="Day options">•••</button></div>
  <div class="scroll fchips"><button class="fchip" data-a="equip">${EQ[pr.equip||'gym']}${IC.down}</button><button class="fchip" data-a="tab" data-v="plan">${estMin(nd)}m${IC.down}</button><button class="fchip" data-a="restcyc" data-v="${nd.id}">Rest: ${rest}s${IC.down}</button><button class="fchip" data-a="tab" data-v="me">${GOALS[pr.goal][0]}${IC.down}</button></div>
@@ -1056,7 +1057,7 @@ function recoveryCheck(){return MKEYS.map(m=>{const wds=ST.plan.days.filter(d=>d
 function vPlan(){
  const p=ST.plan,pr=ST.profile,v=weeklyVol(),rc=recoveryCheck(),maxV=26,protein=[Math.round(pr.weight*1.6),Math.round(pr.weight*2.2)];
  return`${pageTop('Your program','planback')}<div class="chips" style="margin:6px 0 12px"><span class="ptag big">${p.days.length}×/week</span><span class="ptag big">${LEVELS[pr.level][0]}</span><span class="ptag big">${GOALS[pr.goal][0]}</span></div>
- <h2 class="sec" style="margin-top:0">${esc(p.split)}</h2><p class="lead">${esc(p.why)}</p>${p.prog?'':splitChooser(p.style||'bro',pr.days,'setsplit')}
+ <h2 class="sec" style="margin-top:0">${esc(p.split)}</h2><p class="lead">${esc(p.why)}</p>${p.prog?'':splitChooser(p.style||'bro',pr.days,'setsplit')}${wdPicker()}
  ${[...p.days].sort((a,b)=>a.wd-b.wd).map((d,i)=>`<div class="pday"><div class="row"><span class="dtag">${WD[d.wd]}</span><b class="grow">${esc(d.title)}</b><button class="dots2" data-a="daymenu" data-v="${d.id}" aria-label="Day options">•••</button><button class="btn sm" data-a="start" data-v="${d.id}">${IC.play}Start</button></div><p class="mut sm" style="margin:6px 0 10px">${dayTargets(d).slice(0,4).map(x=>gName(x.g)).join(' · ')}</p>
   ${d.items.map(it=>`<div class="pex"><button class="th xs" data-a="guide" data-v="${it.ex}" data-th="${it.ex}" aria-label="Play video">${thImg(it.ex)}</button><button class="grow libt" data-a="gopen" data-v="${d.id}|${d.items.indexOf(it)}"><b>${esc(EX[it.ex].name)}</b><span class="acc">${it.sets} × ${esc(it.reps)} · rest ${fmtRest(it.rest)}</span></button><button class="dots2" data-a="exmenu" data-v="${d.id}|${it.id}" aria-label="Exercise options">•••</button></div>`).join('')}
   <button class="addb sm" data-a="addex" data-v="${d.id}">${IC.plus}Add Exercise</button></div>`).join('')}
@@ -1110,7 +1111,7 @@ function vMe(){
   <div class="g3"><div><label class="f" for="m-age">Age</label><input class="in" id="m-age" inputmode="numeric" value="${p.age}"></div><div><label class="f" for="m-w">Weight kg</label><input class="in" id="m-w" inputmode="decimal" value="${p.weight}"></div><div><label class="f" for="m-h">Height cm</label><input class="in" id="m-h" inputmode="numeric" value="${p.height}"></div></div>
   <label class="f" for="m-goal">Goal</label><select class="in" id="m-goal">${Object.entries(GOALS).map(([k,[n]])=>`<option value="${k}" ${p.goal===k?'selected':''}>${n}</option>`).join('')}</select>
   <label class="f" for="m-lvl">Experience</label><select class="in" id="m-lvl">${Object.entries(LEVELS).map(([k,[n]])=>`<option value="${k}" ${p.level===k?'selected':''}>${n}</option>`).join('')}</select>
-  <label class="f" for="m-days">Days per week</label><select class="in" id="m-days">${[2,3,4,5,6].map(n=>`<option ${p.days===n?'selected':''}>${n}</option>`).join('')}</select>
+  <label class="f">Training days <span class="mut sm" id="m-dcnt">· ${ST.plan.days.length} days a week</span></label><div class="wdp" style="margin:6px 0 4px">${(()=>{const cur=ST.plan.days.map(d=>d.wd);return WD.map((n,i)=>`<button class="${cur.includes(i)?'on':''}" data-a="mewd" data-v="${i}">${n}</button>`).join('')})()}</div>
   <label class="f" for="m-split">Split style</label><select class="in" id="m-split"><option value="bro" ${(p.split||'bro')==='bro'?'selected':''}>Bodybuilding split (each muscle 1× a week)</option><option value="freq2" ${p.split==='freq2'?'selected':''}>Science-based 2× split (needs 4+ days)</option></select>
   <label class="f">Focus muscles</label><div class="chips">${MKEYS.map(k=>`<button class="chip ${!p.full&&p.focus.includes(k)?'on':''}" data-a="mefocus" data-v="${k}">${MUS[k].n}</button>`).join('')}</div>
   <div class="row" style="margin-top:14px"><button class="btn grow" data-a="mesave" data-v="1">Save and rebuild program</button><button class="btn ghost" data-a="mesave" data-v="0">Save only</button></div></div>
@@ -1132,8 +1133,8 @@ function renderOb(){
   <div><label class="f" for="f-h">Height (cm)</label><input class="in" id="f-h" inputmode="numeric" data-f="height" value="${esc(d.height)}" placeholder="178"></div></div>`;
  if(o.s===2)h=`<h1>Your goal</h1>${Object.entries(GOALS).map(([k,[n,t]])=>`<button class="opt ${d.goal===k?'on':''}" data-a="obset" data-k="goal" data-v="${k}"><b>${n}</b><span class="mut sm">${t}</span></button>`).join('')}
   <h2 style="font-size:26px;margin-top:18px">Experience</h2>${Object.entries(LEVELS).map(([k,[n,t]])=>`<button class="opt ${d.level===k?'on':''}" data-a="obset" data-k="level" data-v="${k}"><b>${n}</b><span class="mut sm">${t}</span></button>`).join('')}`;
- if(o.s===3){const sp=splitFor(d.days,d.level,d.split);h=`<h1>Days per week</h1><p class="mut">How many days can you train?</p>
-  <div class="dbig">${[2,3,4,5,6].map(n=>`<button data-a="obset" data-k="days" data-v="${n}" class="${d.days===n?'on':''}">${n}</button>`).join('')}</div>
+ if(o.s===3){const sp=splitFor(d.days,d.level,d.split);sp.wd=wdsFor(sp.days.length,d);h=`<h1>Days per week</h1><p class="mut">How many days can you train?</p>
+  <div class="dbig">${[2,3,4,5,6].map(n=>`<button data-a="obset" data-k="days" data-v="${n}" class="${d.days===n?'on':''}">${n}</button>`).join('')}</div><p class="mut sm" style="margin:4px 0 6px">Which days? Tap to choose</p><div class="wdp" style="margin-bottom:12px">${WD.map((n,i)=>`<button class="${wdsFor(d.days,d).includes(i)?'on':''}" data-a="obwd" data-v="${i}">${n}</button>`).join('')}</div>
   ${splitChooser(d.split,d.days,'obset')}<div class="card"><span class="tag">Your split</span><h2 style="margin-top:8px">${sp.name}</h2>${d.split==='freq2'&&d.days<4?'<p class="sm" style="color:var(--org);margin:6px 0 0">Training each muscle twice needs at least 4 days a week, so this uses the bodybuilding split.</p>':''}<p class="sm" style="margin:6px 0 10px">${sp.why}</p>
   <div class="week">${WD.map((w,i)=>{const j=sp.wd.indexOf(i);return`<div class="wd ${j>=0?'tr':''}">${w}<i>${j>=0?esc(({Shoulders:'Delts',Biceps:'Arms',Hamstrings:'Hams'})[sp.days[j][1].split(' ')[0]]||sp.days[j][1].split(' ')[0]):'Rest'}</i></div>`}).join('')}</div></div>`}
  if(o.s===4)h=`<h1>Target muscles</h1><p class="mut" style="margin:0 0 10px">Tap Coach Nehad's muscles to focus on them. Tap again to remove.</p>
@@ -1674,19 +1675,29 @@ const A={
  shuffle:v=>{const d=ST.plan.days.find(x=>x.id===v),eq=ST.profile.equip||'gym';d.items.forEach(it=>{const e=EX[it.ex],c=Object.values(EX).filter(x=>x.id!==e.id&&x.prim[0]===e.prim[0]&&(x.kind==='C')===(e.kind==='C')&&eqOK(x,eq)&&!d.items.some(o=>o.ex===x.id));if(c.length){c.sort((a,b)=>tRank(a.id)-tRank(b.id));const top=c.filter(x=>tRank(x.id)<=tRank(c[0].id)+1);const n=top[Math.floor(Math.random()*top.length)];it.ex=n.id;if(n.unit==='s')it.reps='30–60 s';else if(n.unit==='m')it.reps='30–40 m';else if(/[sm]$/.test(it.reps))it.reps='10–12'}});savePlan();render();toast('Exercises shuffled')},
  equip:()=>{const ks=Object.keys(EQ),p=ST.profile,cur=p.equip||'gym',nx=ks[(ks.indexOf(cur)+1)%ks.length];p.equip=nx;Store.save('profile',p);const d=nextDay();d.items.forEach(it=>{const e=EX[it.ex];if(eqOK(e,nx))return;const c=Object.values(EX).filter(x=>x.prim.some(m=>e.prim.includes(m))&&eqOK(x,nx)&&!d.items.some(o=>o.ex===x.id));if(c.length){it.ex=c[0].id;it.reps=c[0].unit==='s'?'30–60 s':c[0].unit==='m'?'30–40 m':(/[sm]$/.test(it.reps)?'10–15':it.reps)}});savePlan();render();toast('Equipment: '+EQ[nx])},
  restcyc:v=>{const d=ST.plan.days.find(x=>x.id===v),opts=[60,90,120,180],cur=d.items[0]?.rest||90,nx=opts[(opts.indexOf(cur)+1)%opts.length]||90;d.items.forEach(i=>i.rest=nx);savePlan();render();toast('Rest set to '+fmtRest(nx))},
+ mewd:(v,b)=>{const on=[...document.querySelectorAll('[data-a=mewd].on')].length,isOn=b.classList.contains('on');if(isOn&&on<=2){toast('Pick at least 2 training days');return}if(!isOn&&on>=6){toast('Keep at least 1 rest day a week');return}b.classList.toggle('on');const c=document.getElementById('m-dcnt');if(c)c.textContent='· '+(on+(isOn?-1:1))+' days a week'},
+ togwd:v=>{const i=+v,cur=S.wdPick||ST.plan.days.map(d=>d.wd).sort((a,b)=>a-b);let n=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(n.length<2){toast('Pick at least 2 training days');return}if(n.length>6){toast('Keep at least 1 rest day a week');return}S.wdPick=n;render()},
+ wdcancel:()=>{S.wdPick=null;render()},
+ wdsave:()=>{const sel=S.wdPick;if(!sel)return;const p=ST.plan,pr=ST.profile;
+   if(sel.length===p.days.length){const sorted=[...p.days].sort((a,b)=>a.wd-b.wd);sorted.forEach((d,i)=>d.wd=sel[i]);pr.wds=sel;Store.save('profile',pr);savePlan();S.wdPick=null;render();toast('Training days updated. Your exercises stay the same.');return}
+   if(p.prog){toast('This program has '+p.days.length+' days. Pick exactly '+p.days.length+' days.');return}
+   const low=(pr.split||'bro')==='freq2'&&sel.length<4;
+   modal(`<h3>Train ${sel.length} days a week?</h3><p class="mut">Your program is rebuilt for ${sel.length} days (${sel.map(i=>WD[i]).join(', ')}). Your logbook, records and week progress stay.${low?' The science-based 2× split needs at least 4 days, so you get the bodybuilding split for now.':''}</p><div class="row"><button class="btn line grow" data-a="closemodal">Cancel</button><button class="btn grow" data-a="wdrebuild">Rebuild</button></div>`)},
+ wdrebuild:()=>{const sel=S.wdPick,pr=ST.profile;if(!sel)return;pr.days=sel.length;pr.wds=sel;Store.save('profile',pr);ST.plan=rebuildPlan(pr);savePlan();ST.upNext=null;LS.del('upnext');S.wdPick=null;closeModal();render();toast('Program rebuilt for '+sel.length+' days')},
  setsplit:(v)=>{const p=ST.profile;if((p.split||'bro')===v&&(ST.plan.style||'bro')===v&&!ST.plan.prog){toast('You are already on this split');return}const low=v==='freq2'&&p.days<4;
   modal(`<h3>Switch to the ${v==='freq2'?'science-based 2×':'bodybuilding'} split?</h3><p class="mut">${low?`You train ${p.days} days a week. Training each muscle twice needs at least 4 days. Pick how many days you can train:`:'Your program is rebuilt with the new split. Your logbook and records stay.'}</p>
   ${low?`<div class="g3">${[4,5,6].map(n=>`<button class="btn" data-a="dosplit" data-v="${v}|${n}">${n} days</button>`).join('')}</div><button class="btn line wide" style="margin-top:10px" data-a="closemodal">Cancel</button>`:`<div class="row"><button class="btn line grow" data-a="closemodal">Cancel</button><button class="btn grow" data-a="dosplit" data-v="${v}">Switch</button></div>`}`)},
  dosplit:v=>{try{const [st,dn]=v.split('|'),p=ST.profile;p.split=st;if(dn)p.days=+dn;Store.save('profile',p);ST.plan=rebuildPlan(p);savePlan();ST.upNext=null;LS.del('upnext');closeModal();ST.tab='today';render();scrollTo(0,0);toast(st==='freq2'?`Switched to the ${p.days}-day science-based 2× split`:'Switched to the bodybuilding split')}catch(e){closeModal();toast('Could not switch: '+(e&&e.message||e))}},
  mealswap:v=>{const o=ST.meal||[0,0,0,0];o[+v]=(o[+v]+1)%MEALS[+v].opts.length;ST.meal=o;LS.set('meal',o);render()},
- obset:(v,b)=>{const k=b.dataset.k;ST.ob.d[k]=k==='days'?+v:v;renderOb()},
+ obset:(v,b)=>{const k=b.dataset.k;ST.ob.d[k]=k==='days'?+v:v;if(k==='days')ST.ob.d.wds=null;renderOb()},
+ obwd:v=>{const d=ST.ob.d,i=+v,cur=wdsFor(d.days,d);let n=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(n.length<2){toast('Pick at least 2 training days');return}if(n.length>6){toast('Keep at least 1 rest day a week');return}d.wds=n;d.days=n.length;renderOb()},
  obback:()=>{ST.ob.s--;S.view=null;renderOb()},
  obnext:()=>{const o=ST.ob,d=o.d;
   if(o.s===0&&!d.name.trim()){toast('Please enter your name');return}
   if(o.s===1){const a=+d.age,w=+d.weight,h=+d.height;if(!(a>=13&&a<=90)){toast('Enter an age between 13 and 90');return}if(!(w>=30&&w<=250)){toast('Enter weight in kg (30–250)');return}if(!(h>=120&&h<=230)){toast('Enter height in cm (120–230)');return}}
   if(o.s===4&&!d.full&&!d.focus.length){d.full=true}
   o.s++;S.view=null;renderOb();
-  if(o.s===5)setTimeout(()=>{const pr={name:d.name.trim(),age:+d.age,gender:d.gender,weight:+d.weight,height:+d.height,goal:d.goal,level:d.level,days:d.days,split:d.split||'bro',focus:d.full?[]:d.focus,full:d.full,created:Date.now()};ST.profile=pr;ST.plan=buildPlan(pr);Store.save('profile',pr);savePlan();ST.ob=null;ST.tab='today';render();toast('Your program is ready, '+pr.name+'!')},1400)},
+  if(o.s===5)setTimeout(()=>{const pr={name:d.name.trim(),age:+d.age,gender:d.gender,weight:+d.weight,height:+d.height,goal:d.goal,level:d.level,days:d.days,wds:d.wds||null,split:d.split||'bro',focus:d.full?[]:d.focus,full:d.full,created:Date.now()};ST.profile=pr;ST.plan=buildPlan(pr);Store.save('profile',pr);savePlan();ST.ob=null;ST.tab='today';render();toast('Your program is ready, '+pr.name+'!')},1400)},
  obfull:()=>{const d=ST.ob.d;d.full=!d.full;if(d.full)d.focus=[];refreshAvatarColors();$('#mchips').innerHTML=muscleChips(d);document.querySelector('[data-a=obfull]').classList.toggle('on',d.full)},
  mfocus:v=>toggleFocus(v),
  avview:v=>{if(v==='spin'){S.auto=true}else{S.auto=false;S.az=v==='front'?0:Math.PI}},
@@ -1747,9 +1758,9 @@ const A={
  mefocus:(v,b)=>{b.classList.toggle('on')},
  mesave:v=>{const p=ST.profile,a=+$('#m-age').value,w=+$('#m-w').value,h=+$('#m-h').value;
   if(!(a>=13&&a<=90)||!(w>=30&&w<=250)||!(h>=120&&h<=230)){toast('Check age, weight (kg) and height (cm)');return}
-  p.name=$('#m-name').value.trim()||p.name;p.age=a;p.weight=w;p.height=h;p.goal=$('#m-goal').value;p.level=$('#m-lvl').value;p.days=+$('#m-days').value;p.split=$('#m-split').value;
+  p.name=$('#m-name').value.trim()||p.name;p.age=a;p.weight=w;p.height=h;p.goal=$('#m-goal').value;p.level=$('#m-lvl').value;const wsel=[...document.querySelectorAll('[data-a=mewd].on')].map(x=>+x.dataset.v).sort((a,b)=>a-b),cntCh=wsel.length!==ST.plan.days.length;if(ST.plan.prog&&cntCh){toast('Your current program has '+ST.plan.days.length+' days. Pick exactly '+ST.plan.days.length+' days, or switch back to your own split first.');return}p.days=wsel.length;p.wds=wsel;p.split=$('#m-split').value;
   p.focus=[...document.querySelectorAll('[data-a=mefocus].on')].map(x=>x.dataset.v);p.full=!p.focus.length;
-  Store.save('profile',p);const want=p.split==='freq2'&&p.days>=4?'freq2':'bro';if(v==='1'||(!ST.plan.prog&&(ST.plan.style||'bro')!==want)){ST.plan=rebuildPlan(p);savePlan();ST.tab='plan';toast('Profile saved and program rebuilt')}else toast('Profile saved');render()},
+  Store.save('profile',p);const want=p.split==='freq2'&&p.days>=4?'freq2':'bro';if(v==='1'||cntCh||(!ST.plan.prog&&(ST.plan.style||'bro')!==want)){ST.plan=rebuildPlan(p);savePlan();ST.upNext=null;LS.del('upnext');ST.tab='plan';toast('Profile saved and program rebuilt')}else{const so=[...ST.plan.days].sort((a,b)=>a.wd-b.wd);so.forEach((d,i)=>d.wd=wsel[i]);savePlan();toast('Profile saved')}render()},
  reset:()=>modal(`<h3>Reset everything?</h3><p class="mut">This deletes your profile, program and the whole training log. It can't be undone.</p><div class="row"><button class="btn line grow" data-a="closemodal">Cancel</button><button class="btn danger grow" data-a="doreset">Delete all</button></div>`),
  doreset:()=>{ST.logs.forEach(l=>Store.remove('log-'+l.id));Store.remove('profile');Store.remove('plan');LS.del('logs');LS.del('sess');ST.profile=ST.plan=null;ST.logs=[];ST.sess=null;closeModal();render()}
 };
