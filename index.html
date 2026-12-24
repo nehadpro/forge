@@ -1243,10 +1243,18 @@ function restoreAuto(){if(ST.sess||LS.get('rest1'))return;LS.set('rest1',1);cons
  ST.sess={dayId:l.dayId,title:l.title,start:l.date,last:l.date+(l.min||0)*60000,note:l.note||'',ex};LS.set('sess',ST.sess);
  ST.logs=ST.logs.filter(x=>x.id!==l.id);saveLogsLocal();try{Store.remove('log-'+l.id)}catch(e){}ST.sessOpen=true;ST.tab='today';
  setTimeout(()=>toast(GL==='ar'?`تم استرجاع تمرين ${l.title}، أكمل من حيث توقفت.`:`Your ${l.title} workout was restored. Carry on where you stopped.`,6000),700)}
+function leftOf(l){const d=ST.plan&&ST.plan.days.find(x=>x.id===l.dayId);if(!d)return{d:null,rem:[]};
+ const rem=d.items.filter((it,k)=>{const en=l.entries.find(e=>e.ex===it.ex);const dn=en?en.sets.filter(x=>x.done).length:0;let need=1;try{need=phaseSets(it,k,d.items)}catch(e){need=+it.sets||1}return dn<Math.max(1,need)});return{d,rem}}
+function askResume(){if(ST.sess||!ST.plan||!ST.profile||$('.modal'))return;const l=[...ST.logs].sort((a,b)=>b.date-a.date)[0];if(!l||l.rsv)return;
+ const t0=new Date();t0.setHours(0,0,0,0);if(l.date>=t0.getTime()||Date.now()-l.date>7*864e5)return;
+ const {d,rem}=leftOf(l);if(!d||!rem.length)return;const nx=nextDay(),ar=GL==='ar',tot=d.items.length,wk=new Date(l.date).toLocaleDateString(ar?'ar':undefined,{weekday:'long'});
+ modal(`<div dir="${ar?'rtl':'ltr'}"><h3>${ar?'تمرين لم يكتمل':'Unfinished workout'}</h3><p class="mut">${ar?`توقفت في تمرين <b>${esc(d.title)}</b> يوم ${wk}، وبقي ${rem.length} من ${tot} تمارين.`:`You stopped your <b>${esc(d.title)}</b> workout on ${wk} with ${rem.length} of ${tot} exercises left.`}</p>
+ <p class="mut sm">${ar?`إذا أكملته اليوم، يأتي بعده ${esc(nx.title)} ويستمر جدولك بالترتيب.`:`If you finish it today, ${esc(nx.title)} comes next and your schedule carries on in order.`}</p>
+ <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn" data-a="resumeprev" data-v="${l.id}">${ar?'أكمل '+esc(d.title):'Resume '+esc(d.title)} (${rem.length})</button><button class="btn line" data-a="skipprev" data-v="${l.id}">${ar?'ابدأ تمرين اليوم: '+esc(nx.title):'Start today\'s workout: '+esc(nx.title)}</button></div></div>`)}
 function autoCloseStale(){const s=ST.sess;if(!s||!s.start)return;const d0=new Date(s.start);if(Date.now()-(s.last||s.start)<6*3600e3)return;
  let sets=0,vol=0;s.ex.forEach(e=>e.sets.forEach(st=>{if(st.done){sets++;vol+=(+st.kg||0)*(+st.reps||0)}}));
  if(sets){const last=s.last||s.start,log={id:uid(),date:s.start,dayId:s.dayId,title:s.title,entries:s.ex.map(e=>({ex:e.ex,sets:e.sets})),note:s.note||'',sets,volume:vol,min:Math.max(1,Math.round((last-s.start)/60000)),prs:0,auto:1};
-  ST.logs.push(log);saveLogsLocal();Store.save('log-'+log.id,log);if(ST.upNext){ST.upNext=null;LS.del('upnext')}setTimeout(()=>toast(`Your ${s.title} workout from ${d0.toLocaleDateString(undefined,{weekday:'long'})} was saved (${sets} sets). Today's workout is ready.`,6000),600)}
+  ST.logs.push(log);saveLogsLocal();Store.save('log-'+log.id,log);if(ST.upNext){ST.upNext=null;LS.del('upnext')}if(!leftOf(log).rem.length)setTimeout(()=>toast(`Your ${s.title} workout from ${d0.toLocaleDateString(undefined,{weekday:'long'})} was saved (${sets} sets). Today's workout is ready.`,6000),600)}
  ST.sess=null;LS.del('sess')}
 function finishSess(){
  const s=ST.sess,before=bests();let sets=0,vol=0;const prs=[];
@@ -1741,6 +1749,10 @@ const A={
  regen:()=>modal(`<h3>Rebuild your program?</h3><p class="mut">A fresh program is generated from your profile. Edits you made to exercises will be replaced. Your logbook stays.</p><div class="row"><button class="btn line grow" data-a="closemodal">Cancel</button><button class="btn grow" data-a="doregen">Rebuild</button></div>`),
  doregen:()=>{ST.plan=rebuildPlan(ST.profile);savePlan();closeModal();render();toast('New program ready')},
  closemodal:()=>closeModal(),
+ resumeprev:v=>{const l=ST.logs.find(x=>x.id===v);if(!l)return closeModal();const {d,rem}=leftOf(l);l.rsv=1;saveLogsLocal();Store.save('log-'+l.id,l);closeModal();if(!d||!rem.length){render();return}
+   ST.sess={dayId:d.id,title:d.title,start:Date.now(),note:'',ex:sessEx(rem),cont:l.id};ST.sessOpen=true;ST.tab='today';LS.set('sess',ST.sess);render();scrollTo(0,0);startCheer();
+   toast(GL==='ar'?`أكمل ${d.title}: بقي ${rem.length} تمارين`:`Finish ${d.title}: ${rem.length} exercises left`)},
+ skipprev:v=>{const l=ST.logs.find(x=>x.id===v);if(l){l.rsv=1;saveLogsLocal();Store.save('log-'+l.id,l)}closeModal();render();toast(GL==='ar'?'جاهز لتمرين اليوم':'Today\'s workout is ready')},
  setdone:v=>{ensureSess();if(!ST.sess)return;const [i,j]=v.split('|').map(Number);const e=ST.sess.ex[i],st=e.sets[j];if(!st)return;
   if(!st.done){const pv=prevFor(e.ex),p=pv&&pv[j],sg=suggest(e.ex,e.target,j);if(st.kg==='')st.kg=sg?String(sg.kg):p?p.kg:'';if(st.reps===''){st.reps=sg?String(sg.reps):p?p.reps:(String(e.target.split('×')[1]||'').match(/\d+/)||[''])[0]}}
   st.done=!st.done;if(st.done){ST.sess.last=Date.now();st.t=Date.now()}else delete st.t;LS.set('sess',ST.sess);render();renderGPanel();if(st.done){const left=ST.sess.ex.some(x=>x.sets.some(s=>!s.done)),exDone=e.sets.every(x=>x.done);if(left)startRest(e.rest);
@@ -1831,6 +1843,7 @@ window.__threeReady=()=>{fillThumbs();if(G){openGuide(G.ex.id,G.ctx);return}if(S
   }catch(e){}
  }else if(ok==='t'){Store.init().then(async r=>{if(r===true&&!ST.profile&&!ST.ob){try{const res=await Store.load();if(res.profile){ST.profile=res.profile;ST.plan=res.plan;ST.logs=res.logs;render()}}catch(e){}}})}
  migratePlan();try{swapAdded()}catch(e){}try{restoreAuto()}catch(e){}try{autoCloseStale()}catch(e){}render();try{welcomeReady()}catch(e){}
+{let n=0;const iv=setInterval(()=>{if(++n>60){clearInterval(iv);return}if(!document.getElementById('welcome')&&ST.profile){clearInterval(iv);setTimeout(()=>{try{askResume()}catch(e){}},400)}},500)}
 })();
 }
 </script>
